@@ -6,6 +6,10 @@ import os
 import tomllib
 
 DEFAULTS = {
+    "name": "Marasi",       # the cat's name
+    "fur": "white",         # preset name or "#rrggbb"
+    "eyes": "odd",          # odd, blue, copper, green, gold
+    "accent": "theme",      # "theme" (follow Omarchy) or "#rrggbb"
     "size": 1.5,            # art units -> screen px (1.5 = about 96 px wide)
     "speed": 1.0,           # walking speed multiplier
     "morning": "09:00",     # daily summary time
@@ -18,18 +22,25 @@ DEFAULTS = {
     "idle_sleep_minutes": 5,
 }
 
-TEMPLATE = """# Marasi config. Delete a line to use the default.
-size = 1.5            # how big Marasi is (1.0 small, 1.5 normal, 2.0 big)
-speed = 1.0           # walking speed
-morning = "09:00"     # when the daily reminder summary appears
-quiet = false         # start in quiet mode (no wandering, no chatter)
-chatter = true        # a rare "mrrp" when there's nothing to remind you of
-follow = true         # follow the mouse cursor at all
-follow_level = 3      # how often she follows it: 0 never, 1 rarely, 3 often, 5 a lot
-night_start = 23      # Marasi sleeps more between these hours
-night_end = 7
-idle_sleep_minutes = 5
-"""
+COMMENTS = {
+    "name": "the cat's name",
+    "fur": "white, cream, silver, blue, ginger, chocolate, black, or \"#rrggbb\"",
+    "eyes": "odd, blue, copper, green or gold",
+    "accent": "\"theme\" follows your Omarchy theme, or \"#rrggbb\"",
+    "size": "how big she is (1.0 small, 1.5 normal, 2.0 big)",
+    "speed": "walking speed",
+    "morning": "when the daily reminder summary appears",
+    "quiet": "start in quiet mode (no wandering, no chatter)",
+    "chatter": "a rare \"mrrp\" when there's nothing to remind you of",
+    "follow": "follow the mouse cursor at all",
+    "follow_level": "how often she follows it: 0 never, 1 rarely, 3 often, 5 a lot",
+    "night_start": "she sleeps more between these hours",
+    "night_end": "",
+    "idle_sleep_minutes": "curl up after this long without mouse movement",
+}
+
+LIMITS = {"size": (0.8, 3.0), "speed": (0.3, 3.0), "follow_level": (0, 5),
+          "night_start": (0, 23), "night_end": (0, 23), "idle_sleep_minutes": (1, 240)}
 
 
 def config_dir():
@@ -41,30 +52,97 @@ def config_dir():
     return path
 
 
+def config_path():
+    return os.path.join(config_dir(), "config.toml")
+
+
+def _valid(k, v):
+    d = DEFAULTS[k]
+    if isinstance(d, bool):
+        return isinstance(v, bool)
+    if isinstance(d, float):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+    if isinstance(d, int):
+        return isinstance(v, int) and not isinstance(v, bool)
+    return isinstance(v, str)
+
+
+def clean(cfg):
+    """Fill in defaults, drop bad values and clamp numbers to sane ranges."""
+    out = dict(DEFAULTS)
+    for k, v in cfg.items():
+        if k in DEFAULTS and _valid(k, v):
+            if k in LIMITS:
+                lo, hi = LIMITS[k]
+                v = type(DEFAULTS[k])(min(max(v, lo), hi))
+            out[k] = v
+    out["name"] = " ".join(str(out["name"]).split())[:24] or DEFAULTS["name"]
+    return out
+
+
+def parse_value(key, text):
+    """Turn command-line text into the right type for a config key."""
+    if key not in DEFAULTS:
+        raise KeyError(f"unknown setting '{key}'. Settings: {', '.join(DEFAULTS)}")
+    d = DEFAULTS[key]
+    t = text.strip()
+    if isinstance(d, bool):
+        if t.lower() in ("1", "true", "yes", "on"):
+            return True
+        if t.lower() in ("0", "false", "no", "off"):
+            return False
+        raise ValueError(f"{key} must be on or off")
+    if isinstance(d, float):
+        return float(t)
+    if isinstance(d, int):
+        return int(t)
+    return t
+
+
 def load():
-    cfg = dict(DEFAULTS)
-    path = os.path.join(config_dir(), "config.toml")
     try:
-        with open(path, "rb") as f:
-            user = tomllib.load(f)
-        for k, v in user.items():
-            if k in DEFAULTS and isinstance(v, type(DEFAULTS[k])) or (
-                    k in DEFAULTS and isinstance(DEFAULTS[k], float) and isinstance(v, int)):
-                cfg[k] = v
+        with open(config_path(), "rb") as f:
+            return clean(tomllib.load(f))
     except FileNotFoundError:
-        pass
+        return dict(DEFAULTS)
     except (tomllib.TOMLDecodeError, OSError) as e:
         print(f"pawminder: ignoring config ({e})")
-    return cfg
+        return dict(DEFAULTS)
+
+
+def _toml(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, float):
+        return f"{v:.2f}".rstrip("0").rstrip(".") if v != int(v) else f"{v:.1f}"
+    if isinstance(v, int):
+        return str(v)
+    return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def render(cfg):
+    lines = ["# Pawminder config. The settings card (gear icon in the notes) writes",
+             "# this file too. Delete a line to use the default."]
+    for k in DEFAULTS:
+        line = f"{k} = {_toml(cfg.get(k, DEFAULTS[k]))}"
+        if COMMENTS.get(k):
+            line = f"{line:<21} # {COMMENTS[k]}"
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def save(cfg):
+    os.makedirs(config_dir(), exist_ok=True)
+    tmp = config_path() + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(render(clean(cfg)))
+    os.replace(tmp, config_path())
 
 
 def write_template():
-    os.makedirs(config_dir(), exist_ok=True)
-    path = os.path.join(config_dir(), "config.toml")
-    if not os.path.exists(path):
-        with open(path, "w") as f:
-            f.write(TEMPLATE)
-    return path
+    if not os.path.exists(config_path()):
+        save(load())
+    return config_path()
 
 
 THEME_FALLBACK = {

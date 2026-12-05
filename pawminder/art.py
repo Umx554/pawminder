@@ -28,11 +28,65 @@ EYE_BLUE = (0.42, 0.70, 0.98)
 EYE_ORANGE = (0.96, 0.64, 0.20)
 SHADOW = (0.0, 0.0, 0.0, 0.16)
 
+# fur colour presets (name -> hex) and eye presets (name -> (cat's right, left))
+FUR_PRESETS = {
+    "white": "#f9f6f2", "cream": "#f2dfbd", "silver": "#c9ccd3",
+    "blue": "#8f99aa", "ginger": "#e59a52", "chocolate": "#87583f",
+    "black": "#3b3737",
+}
+EYE_PRESETS = {
+    "odd": ("#6bb3fa", "#f5a333"), "blue": ("#6bb3fa", "#6bb3fa"),
+    "copper": ("#f5a333", "#f5a333"), "green": ("#7cc96b", "#7cc96b"),
+    "gold": ("#f2c94c", "#f2c94c"),
+}
+
+
+def _hex(h):
+    h = h.strip().lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    if len(h) != 6:
+        raise ValueError(h)
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def _mix(a, b, t):
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def fur_hex(fur):
+    """A preset name or '#rrggbb' -> '#rrggbb' (white if unknown)."""
+    hx = FUR_PRESETS.get(fur, fur)
+    try:
+        _hex(hx)
+        return hx if hx.startswith("#") else "#" + hx
+    except (ValueError, AttributeError):
+        return FUR_PRESETS["white"]
+
+
+def set_palette(fur="white", eyes="odd"):
+    """Recolour Marasi. Shading and outline are derived from the fur."""
+    global FUR, FUR_SHADE, OUTLINE, EYE_BLUE, EYE_ORANGE, NOSE_PINK
+    base = _hex(fur_hex(fur))
+    lum = 0.2126 * base[0] + 0.7152 * base[1] + 0.0722 * base[2]
+    FUR = base
+    if lum < 0.35:   # dark fur: shade lighter, outline near-black
+        FUR_SHADE = _mix(base, (1, 1, 1), 0.10)
+        OUTLINE = _mix(base, (0, 0, 0), 0.55)
+        NOSE_PINK = (0.62, 0.38, 0.42)
+    else:
+        FUR_SHADE = _mix(base, (0.45, 0.38, 0.33), 0.16)
+        OUTLINE = _mix(base, (0.18, 0.14, 0.13), 0.62)
+        NOSE_PINK = (0.91, 0.58, 0.64)
+    right, left = EYE_PRESETS.get(eyes, EYE_PRESETS["odd"])
+    EYE_BLUE, EYE_ORANGE = _hex(right), _hex(left)
+
 LINE = 1.15
 
 
-def _cloud(cr, circles, fill=FUR, line=LINE):
+def _cloud(cr, circles, fill=None, line=LINE):
     """Draw overlapping circles as one fluffy shape with a single outline."""
+    fill = FUR if fill is None else fill
     cr.set_source_rgb(*OUTLINE)
     for x, y, r in circles:
         cr.arc(x, y, r + line, 0, 2 * math.pi)
@@ -43,7 +97,8 @@ def _cloud(cr, circles, fill=FUR, line=LINE):
         cr.fill()
 
 
-def _shade(cr, circles, color=FUR_SHADE):
+def _shade(cr, circles, color=None):
+    color = FUR_SHADE if color is None else color
     cr.set_source_rgb(*color)
     for x, y, r in circles:
         cr.arc(x, y, r, 0, 2 * math.pi)

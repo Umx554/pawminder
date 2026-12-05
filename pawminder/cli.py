@@ -102,16 +102,17 @@ def cmd_remind(args, store):
     from . import config
     cfg = config.load()
     if args.dry_run:
-        s = reminders.build_summary(store.tasks(), date.today())
+        s = reminders.build_summary(store.tasks(), date.today(), cfg["name"])
         print(s.body or "Nothing due.")
         return 0
     if args.if_not_running and ipc.running():
         return 0   # the cat handles it herself, with a speech bubble
     morning = reminders.parse_hhmm(cfg["morning"])
-    s = reminders.due_summary(store, datetime.now(), morning, at_startup=False)
+    s = reminders.due_summary(store, datetime.now(), morning, at_startup=False,
+                              name=cfg["name"])
     if s:
         from .app import notify  # imports GTK only when actually needed
-        notify(s.title, s.body)
+        notify(s.title, s.body, cfg["name"])
         print(s.body)
     return 0
 
@@ -152,8 +153,12 @@ def build_parser():
 
     for name, help_ in (("toggle", "show or hide the cat"), ("show", "show the cat"),
                         ("hide", "hide the cat"), ("notes", "open or close the notes card"),
+                        ("settings", "open the settings (name, colours, size...)"),
                         ("quiet", "toggle quiet mode"), ("quit", "stop the cat")):
         sub.add_parser(name, help=help_)
+    st = sub.add_parser("set", help="change a setting, e.g. set fur ginger / set name Mimi")
+    st.add_argument("key")
+    st.add_argument("value", nargs="+")
     s = sub.add_parser("say", help="make Marasi say something")
     s.add_argument("text", nargs="+")
 
@@ -173,10 +178,26 @@ def main(argv=None):
         _preload_layer_shell()
         from .app import run
         return run()
-    if cmd in ("toggle", "show", "hide", "notes", "quiet", "quit"):
+    if cmd in ("toggle", "show", "hide", "notes", "settings", "quiet", "quit"):
         return _control(cmd)
     if cmd == "say":
         return _control("say " + " ".join(args.text))
+    if cmd == "set":
+        from . import config
+        value = " ".join(args.value)
+        if ipc.running():
+            reply = ipc.send(f"set {args.key} {value}")
+            print(reply)
+            return 1 if reply.startswith("error") else 0
+        try:
+            cfg = config.load()
+            cfg[args.key] = config.parse_value(args.key, value)
+        except (KeyError, ValueError) as e:
+            print(f"pawminder: {e.args[0] if e.args else e}", file=sys.stderr)
+            return 2
+        config.save(cfg)
+        print(f"{args.key} = {config.load()[args.key]}")
+        return 0
     if cmd == "config":
         from . import config
         print(config.write_template())

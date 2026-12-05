@@ -154,6 +154,47 @@ class TestReminders(TempStore):
         self.assertTrue(reminders.due_summary(self.store, early, time(9), at_startup=True))
 
 
+class TestSettings(unittest.TestCase):
+    def test_clean_and_round_trip(self):
+        import tomllib
+        from pawminder import config
+        c = config.clean({"name": '  Mo  "x" ', "size": 9, "quiet": 1, "fur": "#123456",
+                          "follow_level": -3, "bogus": True})
+        self.assertEqual(c["name"], 'Mo "x"')
+        self.assertEqual(c["size"], 3.0)          # clamped
+        self.assertFalse(c["quiet"])               # 1 isn't a bool
+        self.assertEqual(c["follow_level"], 0)
+        self.assertNotIn("bogus", c)
+        self.assertEqual(config.clean(tomllib.loads(config.render(c))), c)
+        self.assertEqual(config.clean({"name": "   "})["name"], "Marasi")
+
+    def test_parse_value(self):
+        from pawminder import config
+        self.assertIs(config.parse_value("quiet", "on"), True)
+        self.assertEqual(config.parse_value("size", "2"), 2.0)
+        self.assertEqual(config.parse_value("follow_level", "4"), 4)
+        with self.assertRaises(KeyError):
+            config.parse_value("bogus", "1")
+        with self.assertRaises(ValueError):
+            config.parse_value("size", "huge")
+
+    def test_palette(self):
+        from pawminder import art
+        art.set_palette("black", "green")
+        self.assertLess(sum(art.FUR), 0.8)
+        self.assertEqual(art.EYE_BLUE, art.EYE_ORANGE)
+        self.assertEqual(art.fur_hex("#zzz"), art.FUR_PRESETS["white"])
+        art.set_palette("white", "odd")
+        self.assertNotEqual(art.EYE_BLUE, art.EYE_ORANGE)
+
+
+class TestNamedTitles(TempStore):
+    def test_name_in_title(self):
+        self.store.add("Submit abstract", SAT)
+        s = reminders.build_summary(self.store.tasks(), SAT, "Mimi")
+        self.assertEqual(s.title, "Mimi: 1 thing today")
+
+
 class TestBrain(unittest.TestCase):
     def world(self, **kw):
         base = dict(width=1368, height=912, cursor=(400, 400), idle=0.0, hour=14)

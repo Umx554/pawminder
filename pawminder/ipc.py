@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import socket
 
-COMMANDS = ("toggle", "show", "hide", "notes", "reload", "say", "quit", "remind", "quiet", "ping")
+COMMANDS = ("toggle", "show", "hide", "notes", "settings", "set", "reload", "say", "quit", "remind", "quiet", "ping")
 
 
 def socket_path():

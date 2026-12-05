@@ -87,29 +87,27 @@ class Overlay(Gtk.Window):
         self.bubble.set_visible(False)
         self.fixed.put(self.bubble, 0, 0)
 
-        # mouse: drag to move, click to open notes, right-click for quiet mode
+        # Mouse and touch. The gestures live on the full-screen Fixed, which
+        # never moves, so drag offsets stay in steady screen coordinates even
+        # though the cat widget itself moves under the pointer.
         drag = Gtk.GestureDrag()
         drag.set_button(1)
         drag.connect("drag-begin", self._drag_begin)
         drag.connect("drag-update", self._drag_update)
         drag.connect("drag-end", self._drag_end)
-        self.cat.add_controller(drag)
+        self.fixed.add_controller(drag)
         right = Gtk.GestureClick()
         right.set_button(3)
-        right.connect("released", lambda *a: app.toggle_quiet())
-        self.cat.add_controller(right)
-        bclick = Gtk.GestureClick()
-        bclick.connect("released", lambda *a: app.toggle_notes())
-        self.bubble.add_controller(bclick)
-        # clicks on the empty overlay only arrive while the notes card is open
-        outside = Gtk.GestureClick()
-        outside.connect("pressed", self._outside_click)
-        self.fixed.add_controller(outside)
+        right.connect("released", self._right_click)
+        self.fixed.add_controller(right)
 
         self._frame_cache = {}
         self._dragging = False
+        self._pressed = None       # "cat", "bubble" or None
         self._drag_origin = (0, 0)
         self._catch_all = False
+        self._held_input = False   # whole screen takes input during a drag
+        self._region_key = None
         self.connect("map", self._on_map)
 
     def _on_map(self, *_):
@@ -194,9 +192,14 @@ class Overlay(Gtk.Window):
         surface = self.get_surface()
         if surface is None:
             return False
-        if self._catch_all:
+        if self._catch_all or self._held_input:
+            if self._region_key == "all":
+                return False
             W, H = self.app.screen_size()
             region = cairo.Region(cairo.RectangleInt(0, 0, int(W), int(H)))
+            surface.set_input_region(region)
+            self._region_key = "all"
+            return False
         else:
             bx, by, bw, bh = self.app.brain.bbox()
             rects = [(bx, by, bw, bh)]
@@ -211,8 +214,7 @@ class Overlay(Gtk.Window):
                 region.union(cairo.RectangleInt(*r))
             surface.set_input_region(region)
             return False
-        self._region_key = None
-        surface.set_input_region(region)
+
         return False
 
     def catch_all_clicks(self, on):
@@ -220,13 +222,37 @@ class Overlay(Gtk.Window):
         self.update_input_region()
 
     # -- mouse ------------------------------------------------------------
+    def _hit(self, x, y):
+        bx, by, bw, bh = self.app.brain.bbox()
+        if bx - 4 <= x <= bx + bw + 4 and by - 4 <= y <= by + bh + 4:
+            return "cat"
+        r = getattr(self, "_bubble_rect", None)
+        if r and self.bubble.get_visible() and not self.bubble.has_css_class("zzz"):
+            if r[0] <= x <= r[0] + r[2] and r[1] <= y <= r[1] + r[3]:
+                return "bubble"
+        return None
+
     def _drag_begin(self, gesture, sx, sy):
         self._dragging = False
+        self._pressed = self._hit(sx, sy)
+        if self._pressed is None:
+            # empty overlay: only reachable while the notes card is open
+            gesture.set_state(Gtk.EventSequenceState.DENIED)
+            self.app.close_notes()
+            return
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
         b = self.app.brain
         self._drag_origin = (b.x, b.y)
+        if self._pressed == "cat":
+            # take input across the whole screen until release, so a fast
+            # flick can't slip off her and stall the drag
+            self._held_input = True
+            self.update_input_region()
 
     def _drag_update(self, gesture, dx, dy):
-        if not self._dragging and (abs(dx) > 5 or abs(dy) > 5):
+        if self._pressed != "cat":
+            return
+        if not self._dragging and (abs(dx) > 4 or abs(dy) > 4):
             self._dragging = True
             self.app.brain.grab()
         if self._dragging:
@@ -237,18 +263,42 @@ class Overlay(Gtk.Window):
             self.place()
 
     def _drag_end(self, gesture, dx, dy):
-        if self._dragging:
-            self._dragging = False
-            self.app.brain.drop()
-            self.app.notes_follow_cat()
-        else:
-            self.app.brain.poke()
+        pressed, self._pressed = self._pressed, None
+        if pressed == "cat":
+            if self._dragging:
+                self._dragging = False
+                self.app.brain.drop()
+                self.app.notes_follow_cat()
+            else:
+                self.app.brain.poke()
+                self.app.toggle_notes()
+        elif pressed == "bubble":
             self.app.toggle_notes()
+        self._held_input = False
+        self.update_input_region()
 
-    def _outside_click(self, gesture, n, x, y):
-        bx, by, bw, bh = self.app.brain.bbox()
-        if not (bx <= x <= bx + bw and by <= y <= by + bh):
-            self.app.close_notes()
+    def _right_click(self, gesture, n, x, y):
+        if self._hit(x, y) == "cat":
+            self.app.toggle_quiet()
+
+    def clear_cache(self):
+        self._frame_cache.clear()
+        self.cat.queue_draw()
+
+    def apply_size(self):
+        """Resize the cat widget after the size setting changes."""
+        size = self.app.cfg["size"]
+        self.cat_w = int(art.CANVAS_W * size) + PAD * 2
+        self.cat_h = int(art.CANVAS_H * size) + PAD * 2
+        self.cat.set_size_request(self.cat_w, self.cat_h)
+        self.cat.set_content_width(self.cat_w)
+        self.cat.set_content_height(self.cat_h)
+        b = self.app.brain
+        b.size = size
+        b.floor_gap = 6 * size + 4
+        b.clamp(*self.app.screen_size())
+        self.clear_cache()
+        self.place()
 
 
 class MarasiApp(Gtk.Application):
@@ -256,6 +306,7 @@ class MarasiApp(Gtk.Application):
         super().__init__(application_id="io.github.umx554.pawminder",
                          flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.cfg = config.load()
+        art.set_palette(self.cfg["fur"], self.cfg["eyes"])
         self.store = Store()
         self.frames = {s: art.frames(s) for s in art.STATES}
         self.overlay = None
@@ -298,6 +349,7 @@ class MarasiApp(Gtk.Application):
             self._monitor_box = (g.x, g.y, g.width, g.height)
 
         self.apply_css()
+        render_icon(icon_file())     # match the notification icon to her fur
         W, H = self.screen_size()
         self.brain = behavior.Brain(W, H, size=self.cfg["size"], speed=self.cfg["speed"])
         self.overlay = Overlay(self, gdk_mon)
@@ -315,7 +367,15 @@ class MarasiApp(Gtk.Application):
 
     def apply_css(self):
         provider = Gtk.CssProvider()
-        provider.load_from_string(css_for(config.theme_colors()))
+        colors = config.theme_colors()
+        accent = self.cfg["accent"]
+        if accent != "theme":
+            try:
+                config.hex_rgb(accent)
+                colors["accent"] = accent if accent.startswith("#") else "#" + accent
+            except ValueError:
+                pass
+        provider.load_from_string(css_for(colors))
         display = Gdk.Display.get_default()
         if getattr(self, "_css", None):
             Gtk.StyleContext.remove_provider_for_display(display, self._css)
@@ -325,6 +385,24 @@ class MarasiApp(Gtk.Application):
 
     def screen_size(self):
         return self._monitor_box[2], self._monitor_box[3]
+
+    def apply_settings(self, new):
+        """Apply changed settings live (the caller saves them)."""
+        new = config.clean(new)
+        old, self.cfg = self.cfg, new
+        if (new["fur"], new["eyes"]) != (old["fur"], old["eyes"]):
+            art.set_palette(new["fur"], new["eyes"])
+            self.overlay.clear_cache()
+            render_icon(icon_file())
+        if new["size"] != old["size"]:
+            self.overlay.apply_size()
+        if new["accent"] != old["accent"]:
+            self.apply_css()
+        if new["quiet"] != old["quiet"]:
+            self.quiet = new["quiet"]
+        self.brain.speed = new["speed"]
+        self.notes.update_title()
+        self.overlay.place()
 
     # -- main loop --------------------------------------------------------
     def _schedule_tick(self):
@@ -474,7 +552,8 @@ class MarasiApp(Gtk.Application):
     def _fire_reminders(self, at_startup):
         morning = reminders.parse_hhmm(self.cfg["morning"])
         try:
-            summary = reminders.due_summary(self.store, datetime.now(), morning, at_startup)
+            summary = reminders.due_summary(self.store, datetime.now(), morning, at_startup,
+                                            self.cfg["name"])
         except Exception as e:  # never let a reminder bug kill the cat
             print("pawminder: reminder check failed:", e)
             return
@@ -482,7 +561,7 @@ class MarasiApp(Gtk.Application):
             self.announce(summary)
 
     def announce(self, summary):
-        notify(summary.title, summary.body)
+        notify(summary.title, summary.body, self.cfg["name"])
         if not self.fs_hidden and not self.user_hidden:
             lines = summary.lines[:5]
             if len(summary.lines) > 5:
@@ -530,6 +609,26 @@ class MarasiApp(Gtk.Application):
         if cmd == "notes":
             self.toggle_notes()
             return "ok"
+        if cmd == "set":
+            key, _, value = arg.partition(" ")
+            try:
+                cfg = dict(self.cfg)
+                cfg[key] = config.parse_value(key, value)
+            except (KeyError, ValueError) as e:
+                return f"error: {e.args[0] if e.args else e}"
+            if key == "quiet":
+                self.quiet = cfg["quiet"]
+            self.apply_settings(cfg)
+            config.save(self.cfg)
+            if self.notes.in_settings():
+                self.notes.settings.load()
+            return f"{key} = {self.cfg[key]}"
+        if cmd == "settings":
+            if not self.notes.get_visible():
+                self.open_notes()
+            if not self.notes.in_settings():
+                self.notes.toggle_settings()
+            return "ok"
         if cmd == "reload":
             if self.notes.get_visible():
                 self.notes.refresh()
@@ -540,7 +639,8 @@ class MarasiApp(Gtk.Application):
         if cmd == "quiet":
             return "quiet" if self.toggle_quiet() else "lively"
         if cmd == "remind":
-            summary = reminders.build_summary(self.store.tasks(), datetime.now().date())
+            summary = reminders.build_summary(self.store.tasks(), datetime.now().date(),
+                                              self.cfg["name"])
             if summary:
                 self.announce(summary)
                 return "\n".join(summary.lines)
@@ -559,8 +659,12 @@ class MarasiApp(Gtk.Application):
         Gtk.Application.do_shutdown(self)
 
 
+def icon_file():
+    return os.path.join(data_dir(), "pawminder.png")
+
+
 def icon_path():
-    path = os.path.join(data_dir(), "pawminder.png")
+    path = icon_file()
     if not os.path.exists(path):
         render_icon(path)
     return path
@@ -577,9 +681,9 @@ def render_icon(path, px=128):
     return path
 
 
-def notify(title, body):
+def notify(title, body, name="Marasi"):
     try:
-        subprocess.Popen(["notify-send", "-a", "Marasi", "-i", icon_path(), title, body],
+        subprocess.Popen(["notify-send", "-a", name, "-i", icon_path(), title, body],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         pass

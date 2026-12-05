@@ -12,6 +12,7 @@ from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 from gi.repository import Gtk4LayerShell as LS  # noqa: E402
 
 from . import dates  # noqa: E402
+from .settings import SettingsPage  # noqa: E402
 
 CARD_W = 340
 CARD_H = 450
@@ -68,6 +69,27 @@ window.pawminder-notes {{ background: transparent; }}
 .pawminder-card .empty {{ color: {c['light_foreground']}; font-size: 12px; margin: 24px 0; }}
 .pawminder-card .footer {{ color: {c['dark_foreground']}; font-size: 11px; }}
 .pawminder-card .footer button {{ font-size: 11px; color: {c['light_foreground']}; }}
+.pawminder-card button.gear {{ min-height: 24px; min-width: 24px; padding: 0 2px;
+  color: {c['light_foreground']}; }}
+.pawminder-card button.gear:hover {{ color: {c['accent']}; }}
+.pawminder-card button.swatch {{ padding: 0; min-height: 0; min-width: 0; border-radius: 99px; }}
+.pawminder-card flowbox, .pawminder-card flowboxchild {{ padding: 0; background: transparent; }}
+.pawminder-card .settings label {{ font-size: 12.5px; }}
+.pawminder-card .settings .group {{ font-size: 10.5px; margin-top: 10px; }}
+.pawminder-card scale trough {{ background: {c['lighter_background']}; min-height: 4px; }}
+.pawminder-card scale highlight {{ background: {c['accent']}; }}
+.pawminder-card scale slider {{ background: {c['foreground']}; min-width: 16px; min-height: 16px;
+  margin: -6px; border: none; box-shadow: none; }}
+.pawminder-card flowbox:disabled, .pawminder-card entry:disabled {{ opacity: 0.3; }}
+.pawminder-card scale marks label {{ font-size: 10px; color: {c['dark_foreground']}; }}
+.pawminder-card switch {{ background: {c['lighter_background']}; }}
+.pawminder-card switch:checked {{ background: {c['accent']}; }}
+.pawminder-card switch slider {{ background: {c['foreground']}; }}
+.pawminder-card spinbutton {{ background: {c['lighter_background']}; color: {c['foreground']};
+  border: none; box-shadow: none; border-radius: 8px; }}
+.pawminder-card entry.error {{ border-color: {c['red']}; }}
+.pawminder-card button.reset {{ color: {c['light_foreground']}; font-size: 12px; }}
+.pawminder-card button.reset:hover {{ color: {c['red']}; }}
 """
 
     def __init__(self, app):
@@ -91,13 +113,31 @@ window.pawminder-notes {{ background: transparent; }}
         self.set_child(card)
 
         head = Gtk.Box(spacing=6)
-        title = Gtk.Label(label="Marasi's notes", xalign=0, hexpand=True)
-        title.add_css_class("title")
+        self.title = Gtk.Label(xalign=0, hexpand=True)
+        self.title.set_ellipsize(Pango.EllipsizeMode.END)
+        self.title.add_css_class("title")
         self.count = Gtk.Label(xalign=1)
         self.count.add_css_class("count")
-        head.append(title)
+        self.gear = Gtk.Button(icon_name="emblem-system-symbolic")
+        self.gear.add_css_class("flat")
+        self.gear.add_css_class("gear")
+        self.gear.set_tooltip_text("Settings")
+        self.gear.connect("clicked", lambda *_: self.toggle_settings())
+        head.append(self.title)
         head.append(self.count)
+        head.append(self.gear)
         card.append(head)
+
+        # the card flips between the notes and the settings
+        self.stack = Gtk.Stack(vexpand=True)
+        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.stack.set_transition_duration(120)
+        card.append(self.stack)
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.stack.add_named(page, "notes")
+        self.settings = SettingsPage(app)
+        self.stack.add_named(self.settings, "settings")
+        card = page   # the notes widgets below go on the notes page
 
         self.entry = Gtk.Entry(placeholder_text="+ What do you need to do?")
         self.entry.connect("activate", self._add)
@@ -153,6 +193,42 @@ window.pawminder-notes {{ background: transparent; }}
         keys = Gtk.EventControllerKey()
         keys.connect("key-pressed", self._key)
         self.add_controller(keys)
+        self.update_title()
+
+    # -- settings -------------------------------------------------------------
+    def in_settings(self):
+        return self.stack.get_visible_child_name() == "settings"
+
+    def toggle_settings(self):
+        if self.in_settings():
+            self.settings.flush()
+            self.stack.set_visible_child_name("notes")
+            self.entry.grab_focus()
+        else:
+            self.settings.load()
+            self.stack.set_visible_child_name("settings")
+            # GTK focuses (and selects) the name field on switch; undo that
+            # once it has happened so a stray key can't overwrite the name
+            GLib.idle_add(self._settings_focus)
+        self.update_title()
+
+    def _settings_focus(self):
+        self.gear.grab_focus()
+        self.settings.name_entry.select_region(0, 0)
+        return False
+
+    def update_title(self):
+        name = self.app.cfg["name"]
+        if self.in_settings():
+            self.title.set_label(f"{name}'s settings")
+            self.count.set_visible(False)
+            self.gear.set_icon_name("go-previous-symbolic")
+            self.gear.set_tooltip_text("Back to notes")
+        else:
+            self.title.set_label(f"{name}'s notes")
+            self.count.set_visible(True)
+            self.gear.set_icon_name("emblem-system-symbolic")
+            self.gear.set_tooltip_text("Settings")
 
     # -- placement ----------------------------------------------------------
     def show_near(self, brain, screen):
@@ -190,7 +266,7 @@ window.pawminder-notes {{ background: transparent; }}
             groups.setdefault(g, []).append(t)
 
         if not tasks:
-            empty = Gtk.Label(label="Nothing to do. Marasi approves. 😺")
+            empty = Gtk.Label(label=f"Nothing to do. {self.app.cfg['name']} approves. 😺")
             empty.add_css_class("empty")
             self.list_box.append(empty)
 
@@ -307,6 +383,16 @@ window.pawminder-notes {{ background: transparent; }}
 
     def _key(self, ctl, keyval, keycode, state):
         if keyval == Gdk.KEY_Escape:
-            self.app.close_notes()
+            if self.in_settings():
+                self.toggle_settings()
+            else:
+                self.app.close_notes()
             return True
         return False
+
+    def do_hide(self):
+        self.settings.flush()
+        if self.in_settings():
+            self.stack.set_visible_child_name("notes")
+            self.update_title()
+        Gtk.Window.do_hide(self)

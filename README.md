@@ -37,6 +37,7 @@ The installer:
 | Drag Marasi | Moves her |
 | Right-click Marasi | Quiet mode on or off (no wandering, no chatter) |
 | Click a speech bubble | Opens the notes card |
+| ⚙ in the notes card | Settings: name, fur and eye colour, accent colour, size, how often she follows you, speed, and more |
 | `SUPER + CTRL + M` | Show or hide her |
 | `SUPER + ALT + M` | Open the notes card |
 
@@ -59,16 +60,28 @@ pawminder add "Submit abstract" --due fri --at 4pm
 pawminder list            # --all includes done tasks
 pawminder done 3          # undo 3 / rm 3 / clear-done
 pawminder toggle          # show / hide / notes / quiet / quit
+pawminder settings     # open the settings card
+pawminder set fur ginger
 pawminder say "hello"
 pawminder remind          # show today's summary now (--dry-run to just print it)
 pawminder config          # create ~/.config/pawminder/config.toml and print its path
 ```
 
+## Settings
+
+Click the gear (⚙) at the top of the notes card. You can change her **name**, **fur colour** (seven presets or any `#rrggbb`), **eyes** (odd, blue, copper, green, gold), the **accent colour** of the card and bubbles (follow your Omarchy theme or pick one), **size**, **how often she follows your cursor**, **walking speed**, meows, quiet mode, how soon she naps when you're away, and the **daily summary time**. Changes apply instantly and are saved to the config file. Esc goes back to your notes.
+
+From a terminal: `pawminder settings` opens that page, and `pawminder set fur ginger` or `pawminder set name Mimi` changes one setting directly.
+
 ## Config
 
-`~/.config/pawminder/config.toml`:
+Everything in the settings card lives in `~/.config/pawminder/config.toml`:
 
 ```toml
+name = "Marasi"
+fur = "white"         # white, cream, silver, blue, ginger, chocolate, black, or "#rrggbb"
+eyes = "odd"          # odd, blue, copper, green, gold
+accent = "theme"      # "theme" or "#rrggbb"
 size = 1.5            # 1.0 small, 1.5 normal, 2.0 big
 speed = 1.0
 morning = "09:00"     # daily summary time

@@ -38,7 +38,7 @@ def _names(tasks, limit=2, width=28):
     return s
 
 
-def build_summary(tasks, today):
+def build_summary(tasks, today, name="Marasi"):
     """Turn open tasks into day-worded lines. Empty Summary if nothing's due."""
     s = Summary(key=f"summary:{today.isoformat()}")
     open_tasks = [t for t in tasks if not t.done]
@@ -81,16 +81,16 @@ def build_summary(tasks, today):
     if s.lines:
         today_n = len(by_when.get("today", []))
         if today_n:
-            s.title = f"Marasi: {today_n} thing{'s' if today_n > 1 else ''} today"
+            s.title = f"{name}: {today_n} thing{'s' if today_n > 1 else ''} today"
         elif overdue:
-            s.title = "Marasi: something's overdue"
+            s.title = f"{name}: something's overdue"
         else:
-            s.title = "Marasi: coming up"
+            s.title = f"{name}: coming up"
         s.body = "\n".join("• " + line for line in s.lines[:8])
     return s
 
 
-def due_summary(store, now, morning, at_startup=False):
+def due_summary(store, now, morning, at_startup=False, name="Marasi"):
     """Return today's summary if it should fire now, else None.
 
     Fires once per day: at startup, or once the clock passes `morning`.
@@ -102,7 +102,7 @@ def due_summary(store, now, morning, at_startup=False):
     key = f"summary:{today.isoformat()}"
     if store.was_sent(key):
         return None
-    summary = build_summary(store.tasks(), today)
+    summary = build_summary(store.tasks(), today, name)
     if not summary:
         return None
     if not store.mark_sent(key):
