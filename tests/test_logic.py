@@ -7,8 +7,8 @@ from datetime import date, datetime, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from marasi import behavior, dates, reminders  # noqa: E402
-from marasi.store import Store  # noqa: E402
+from pawminder import behavior, dates, reminders  # noqa: E402
+from pawminder.store import Store  # noqa: E402
 
 SAT = date(2026, 12, 5)  # a Saturday
 
@@ -207,7 +207,7 @@ class TestBrain(unittest.TestCase):
         self.assertEqual(b.bubble, "two")
 
     def test_art_frames_exist(self):
-        from marasi import art
+        from pawminder import art
         for s in art.STATES:
             self.assertTrue(art.frames(s))
         for s in behavior.ART.values():

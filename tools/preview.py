@@ -9,7 +9,7 @@ import sys
 import cairo
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from marasi import art  # noqa: E402
+from pawminder import art  # noqa: E402
 
 
 def main():

@@ -21,17 +21,17 @@ class NotesCard(Gtk.Window):
     @staticmethod
     def css(c):
         return f"""
-window.marasi-notes {{ background: transparent; }}
-.marasi-card {{
+window.pawminder-notes {{ background: transparent; }}
+.pawminder-card {{
   background: {c['background']};
   color: {c['foreground']};
   border: 1px solid alpha({c['accent']}, 0.55);
   border-radius: 14px;
   padding: 12px 12px 8px 12px;
 }}
-.marasi-card .title {{ color: {c['accent']}; font-weight: bold; font-size: 14px; }}
-.marasi-card .count {{ color: {c['light_foreground']}; font-size: 12px; }}
-.marasi-card entry {{
+.pawminder-card .title {{ color: {c['accent']}; font-weight: bold; font-size: 14px; }}
+.pawminder-card .count {{ color: {c['light_foreground']}; font-size: 12px; }}
+.pawminder-card entry {{
   background: {c['lighter_background']};
   color: {c['foreground']};
   border: 1px solid transparent;
@@ -40,45 +40,45 @@ window.marasi-notes {{ background: transparent; }}
   min-height: 30px;
   padding: 0 8px;
 }}
-.marasi-card entry:focus-within {{ border-color: alpha({c['accent']}, 0.7);
+.pawminder-card entry:focus-within {{ border-color: alpha({c['accent']}, 0.7);
   outline: none; box-shadow: none; }}
-.marasi-card *:focus-visible {{ outline-color: alpha({c['accent']}, 0.7); }}
-.marasi-card entry.small {{ min-height: 26px; font-size: 12px; }}
-.marasi-card .hint {{ color: {c['light_foreground']}; font-size: 11px; }}
-.marasi-card .hint.error {{ color: {c['red']}; }}
-.marasi-card .group {{
+.pawminder-card *:focus-visible {{ outline-color: alpha({c['accent']}, 0.7); }}
+.pawminder-card entry.small {{ min-height: 26px; font-size: 12px; }}
+.pawminder-card .hint {{ color: {c['light_foreground']}; font-size: 11px; }}
+.pawminder-card .hint.error {{ color: {c['red']}; }}
+.pawminder-card .group {{
   color: {c['dark_foreground']}; font-size: 10.5px; font-weight: bold;
   letter-spacing: 1px; margin: 8px 0 2px 2px;
 }}
-.marasi-card .group.overdue {{ color: {c['red']}; }}
-.marasi-card .group.today {{ color: {c['accent']}; }}
-.marasi-card list, .marasi-card row {{ background: transparent; }}
-.marasi-card row {{ padding: 1px 0; border-radius: 8px; }}
-.marasi-card row:hover {{ background: alpha({c['foreground']}, 0.06); }}
-.marasi-card .task {{ font-size: 13px; }}
-.marasi-card .due {{ color: {c['light_foreground']}; font-size: 11.5px; }}
-.marasi-card .due.late {{ color: {c['red']}; }}
-.marasi-card .done-task .task {{ text-decoration: line-through; opacity: 0.5; }}
-.marasi-card button.flat {{ min-height: 22px; min-width: 22px; padding: 0 4px; }}
-.marasi-card button.del {{ opacity: 0; color: {c['light_foreground']}; }}
-.marasi-card row:hover button.del {{ opacity: 0.7; }}
-.marasi-card button.del:hover {{ opacity: 1; color: {c['red']}; }}
-.marasi-card checkbutton check {{ min-width: 15px; min-height: 15px; }}
-.marasi-card checkbutton check:checked {{ background: {c['accent']}; border-color: {c['accent']}; }}
-.marasi-card .empty {{ color: {c['light_foreground']}; font-size: 12px; margin: 24px 0; }}
-.marasi-card .footer {{ color: {c['dark_foreground']}; font-size: 11px; }}
-.marasi-card .footer button {{ font-size: 11px; color: {c['light_foreground']}; }}
+.pawminder-card .group.overdue {{ color: {c['red']}; }}
+.pawminder-card .group.today {{ color: {c['accent']}; }}
+.pawminder-card list, .pawminder-card row {{ background: transparent; }}
+.pawminder-card row {{ padding: 1px 0; border-radius: 8px; }}
+.pawminder-card row:hover {{ background: alpha({c['foreground']}, 0.06); }}
+.pawminder-card .task {{ font-size: 13px; }}
+.pawminder-card .due {{ color: {c['light_foreground']}; font-size: 11.5px; }}
+.pawminder-card .due.late {{ color: {c['red']}; }}
+.pawminder-card .done-task .task {{ text-decoration: line-through; opacity: 0.5; }}
+.pawminder-card button.flat {{ min-height: 22px; min-width: 22px; padding: 0 4px; }}
+.pawminder-card button.del {{ opacity: 0; color: {c['light_foreground']}; }}
+.pawminder-card row:hover button.del {{ opacity: 0.7; }}
+.pawminder-card button.del:hover {{ opacity: 1; color: {c['red']}; }}
+.pawminder-card checkbutton check {{ min-width: 15px; min-height: 15px; }}
+.pawminder-card checkbutton check:checked {{ background: {c['accent']}; border-color: {c['accent']}; }}
+.pawminder-card .empty {{ color: {c['light_foreground']}; font-size: 12px; margin: 24px 0; }}
+.pawminder-card .footer {{ color: {c['dark_foreground']}; font-size: 11px; }}
+.pawminder-card .footer button {{ font-size: 11px; color: {c['light_foreground']}; }}
 """
 
     def __init__(self, app):
         super().__init__(application=app)
         self.app = app
         self.show_done = False
-        self.add_css_class("marasi-notes")
+        self.add_css_class("pawminder-notes")
         self.set_decorated(False)
         self.set_default_size(CARD_W, CARD_H)
         LS.init_for_window(self)
-        LS.set_namespace(self, "marasi-notes")
+        LS.set_namespace(self, "pawminder-notes")
         LS.set_layer(self, LS.Layer.OVERLAY)
         LS.set_anchor(self, LS.Edge.BOTTOM, True)
         LS.set_anchor(self, LS.Edge.LEFT, True)
@@ -86,7 +86,7 @@ window.marasi-notes {{ background: transparent; }}
         LS.set_exclusive_zone(self, -1)
 
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        card.add_css_class("marasi-card")
+        card.add_css_class("pawminder-card")
         card.set_size_request(CARD_W, CARD_H)
         self.set_child(card)
 

@@ -1,6 +1,6 @@
-# Marasi 🐱
+# Pawminder 🐾
 
-A small white Persian cat who lives on your Hyprland desktop and keeps your to-do list.
+A desktop cat who remembers things for you. Meet **Marasi**, a small white Persian who lives on your Hyprland desktop and keeps your to-do list.
 
 She sleeps, wanders along the bottom of the screen, grooms, hops, sometimes trots after your cursor, and tells you what's due, **in days, never hours**: *"Today: submit abstract"*, *"Tomorrow: call the bank"*, *"Next week: 2 tasks"*. Click her for a small notes card.
 
@@ -13,23 +13,23 @@ Made for [Omarchy](https://omarchy.org) (Arch + Hyprland), and should work on an
 ## Install
 
 ```sh
-git clone https://github.com/Umx554/marasi.git
-cd marasi
+git clone https://github.com/Umx554/pawminder.git
+cd pawminder
 ./install.sh
 ```
 
 The installer:
 
 - installs `gtk4`, `gtk4-layer-shell`, `python-gobject`, `python-cairo` and `libnotify` with pacman if they're missing
-- copies Marasi to `~/.local/share/marasi/app` and puts a `marasi` command in `~/.local/bin`
+- copies Marasi to `~/.local/share/pawminder/app` and puts a `pawminder` command in `~/.local/bin`
 - adds an app-launcher entry
-- adds autostart and two keybindings to your Hyprland config, between `marasi:begin`/`marasi:end` markers. It backs up the file first, and works with both Lua and `.conf` configs. Pass `--no-hypr` to skip this.
+- adds autostart and two keybindings to your Hyprland config, between `pawminder:begin`/`pawminder:end` markers. It backs up the file first, and works with both Lua and `.conf` configs. Pass `--no-hypr` to skip this.
 - enables an hourly systemd user timer that sends the daily summary as a notification if the cat isn't running
 - starts Marasi
 
 `./uninstall.sh` removes everything except your tasks. `./uninstall.sh --purge` removes those too.
 
-## Using her
+## Using Marasi
 
 | Do this | What happens |
 |---|---|
@@ -55,18 +55,18 @@ Once a day Marasi wakes up, shows a few speech bubbles and sends one quiet notif
 ## Command line
 
 ```sh
-marasi add "Submit abstract" --due fri --at 4pm
-marasi list            # --all includes done tasks
-marasi done 3          # undo 3 / rm 3 / clear-done
-marasi toggle          # show / hide / notes / quiet / quit
-marasi say "hello"
-marasi remind          # show today's summary now (--dry-run to just print it)
-marasi config          # create ~/.config/marasi/config.toml and print its path
+pawminder add "Submit abstract" --due fri --at 4pm
+pawminder list            # --all includes done tasks
+pawminder done 3          # undo 3 / rm 3 / clear-done
+pawminder toggle          # show / hide / notes / quiet / quit
+pawminder say "hello"
+pawminder remind          # show today's summary now (--dry-run to just print it)
+pawminder config          # create ~/.config/pawminder/config.toml and print its path
 ```
 
 ## Config
 
-`~/.config/marasi/config.toml`:
+`~/.config/pawminder/config.toml`:
 
 ```toml
 size = 1.5            # 1.0 small, 1.5 normal, 2.0 big
@@ -87,10 +87,10 @@ Colours come from your current Omarchy theme (`~/.local/state/omarchy/current/th
 - **Overlay:** one transparent, full-screen [layer-shell](https://github.com/wmww/gtk4-layer-shell) surface. Its input region is just the cat's box, so clicks everywhere else pass through to your windows.
 - **Cursor and fullscreen:** read from Hyprland's IPC sockets. The cursor is polled only while she's following it, and fullscreen is detected from Hyprland's event stream rather than by polling.
 - **Art:** drawn in code with cairo (no sprite files). Each frame is rendered once at your screen's pixel density and cached, so she uses well under 1% CPU.
-- **Tasks:** stored in SQLite at `~/.local/share/marasi/tasks.db`.
+- **Tasks:** stored in SQLite at `~/.local/share/pawminder/tasks.db`.
 
 ```
-marasi/
+pawminder/
   art.py        the cat: shapes, poses, animation frames
   behavior.py   the brain: a weighted random state machine (pure, testable)
   dates.py      plain-language dates and day-based wording
@@ -100,7 +100,7 @@ marasi/
   ipc.py        control socket for the CLI and keybinds
   app.py        GTK overlay, bubble, main loop
   notes.py      the notes card
-  cli.py        the marasi command
+  cli.py        the pawminder command
 ```
 
 Run the tests with `python3 -m unittest discover -s tests`. Render the pose sheet with `python3 tools/preview.py docs/poses.png 3`.

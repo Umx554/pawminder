@@ -1,4 +1,4 @@
-"""Task storage: one SQLite file at ~/.local/share/marasi/tasks.db."""
+"""Task storage: one SQLite file at ~/.local/share/pawminder/tasks.db."""
 
 from __future__ import annotations
 
@@ -12,8 +12,19 @@ from typing import Optional
 
 def data_dir():
     base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    path = os.path.join(base, "marasi")
+    path = os.path.join(base, "pawminder")
     os.makedirs(path, exist_ok=True)
+    # move tasks over from the project's earlier name, once
+    old = os.path.join(base, "marasi")
+    if os.path.isfile(os.path.join(old, "tasks.db")) and not os.path.exists(os.path.join(path, "tasks.db")):
+        for name in ("tasks.db", "tasks.db-wal", "tasks.db-shm"):
+            if os.path.exists(os.path.join(old, name)):
+                os.rename(os.path.join(old, name), os.path.join(path, name))
+        try:
+            os.remove(os.path.join(old, "marasi.png"))
+            os.rmdir(old)
+        except OSError:
+            pass
     return path
 
 

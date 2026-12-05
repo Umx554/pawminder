@@ -36,8 +36,8 @@ PAD = 6  # extra pixels around the cat widget so the outline never clips
 def css_for(colors):
     c = colors
     return f"""
-window.marasi-overlay, window.marasi-overlay > * {{ background: transparent; }}
-.marasi-bubble {{
+window.pawminder-overlay, window.pawminder-overlay > * {{ background: transparent; }}
+.pawminder-bubble {{
   background: {c['background']};
   color: {c['foreground']};
   border: 1.5px solid {c['accent']};
@@ -46,7 +46,7 @@ window.marasi-overlay, window.marasi-overlay > * {{ background: transparent; }}
   font-size: 13px;
   box-shadow: 0 2px 8px alpha(black, 0.35);
 }}
-.marasi-bubble.zzz {{ border-color: transparent; background: transparent;
+.pawminder-bubble.zzz {{ border-color: transparent; background: transparent;
   box-shadow: none; color: {c['light_foreground']}; font-weight: bold; }}
 """ + NotesCard.css(colors)
 
@@ -55,10 +55,10 @@ class Overlay(Gtk.Window):
     def __init__(self, app, monitor):
         super().__init__(application=app)
         self.app = app
-        self.add_css_class("marasi-overlay")
+        self.add_css_class("pawminder-overlay")
         self.set_decorated(False)
         LS.init_for_window(self)
-        LS.set_namespace(self, "marasi")
+        LS.set_namespace(self, "pawminder")
         LS.set_layer(self, LS.Layer.TOP)
         for edge in (LS.Edge.TOP, LS.Edge.BOTTOM, LS.Edge.LEFT, LS.Edge.RIGHT):
             LS.set_anchor(self, edge, True)
@@ -81,7 +81,7 @@ class Overlay(Gtk.Window):
         self.fixed.put(self.cat, 0, 0)
 
         self.bubble = Gtk.Label()
-        self.bubble.add_css_class("marasi-bubble")
+        self.bubble.add_css_class("pawminder-bubble")
         self.bubble.set_wrap(True)
         self.bubble.set_max_width_chars(30)
         self.bubble.set_visible(False)
@@ -167,7 +167,7 @@ class Overlay(Gtk.Window):
             if self.bubble.get_label() != text:
                 self.bubble.set_label(text)
                 self.bubble.set_wrap(len(text) > 32)
-            classes = ["marasi-bubble"] + (["zzz"] if zzz else [])
+            classes = ["pawminder-bubble"] + (["zzz"] if zzz else [])
             if self.bubble.get_css_classes() != classes:
                 self.bubble.set_css_classes(classes)
             self.bubble.set_visible(True)
@@ -253,7 +253,7 @@ class Overlay(Gtk.Window):
 
 class MarasiApp(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id="io.github.umx554.marasi",
+        super().__init__(application_id="io.github.umx554.pawminder",
                          flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.cfg = config.load()
         self.store = Store()
@@ -474,7 +474,7 @@ class MarasiApp(Gtk.Application):
         try:
             summary = reminders.due_summary(self.store, datetime.now(), morning, at_startup)
         except Exception as e:  # never let a reminder bug kill the cat
-            print("marasi: reminder check failed:", e)
+            print("pawminder: reminder check failed:", e)
             return
         if summary:
             self.announce(summary)
@@ -558,7 +558,7 @@ class MarasiApp(Gtk.Application):
 
 
 def icon_path():
-    path = os.path.join(data_dir(), "marasi.png")
+    path = os.path.join(data_dir(), "pawminder.png")
     if not os.path.exists(path):
         render_icon(path)
     return path
@@ -585,7 +585,7 @@ def notify(title, body):
 
 def run():
     if ipc.running():
-        print("Marasi is already running. Try: marasi toggle")
+        print("Marasi is already running. Try: pawminder toggle")
         return 0
     app = MarasiApp()
     return app.run([])

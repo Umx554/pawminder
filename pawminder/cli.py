@@ -1,4 +1,4 @@
-"""marasi: command line for the desktop cat and its to-do list."""
+"""pawminder: command line for the desktop cat and its to-do list."""
 
 from __future__ import annotations
 
@@ -20,10 +20,10 @@ def _preload_layer_shell():
         return
     lib = next((p for p in LAYER_SHELL_LIBS if os.path.exists(p)), None)
     if not lib:
-        sys.exit("marasi: gtk4-layer-shell is missing. Install it: sudo pacman -S gtk4-layer-shell")
+        sys.exit("pawminder: gtk4-layer-shell is missing. Install it: sudo pacman -S gtk4-layer-shell")
     env = dict(os.environ)
     env["LD_PRELOAD"] = (lib + " " + env.get("LD_PRELOAD", "")).strip()
-    os.execvpe(sys.executable, [sys.executable, "-m", "marasi", "run"], env)
+    os.execvpe(sys.executable, [sys.executable, "-m", "pawminder", "run"], env)
 
 
 def _ping_reload():
@@ -62,7 +62,7 @@ def cmd_add(args, store):
         d = dates.parse_date(args.due or "")
         t = dates.parse_time(args.at or "")
     except ValueError as e:
-        print(f"marasi: {e}", file=sys.stderr)
+        print(f"pawminder: {e}", file=sys.stderr)
         return 2
     if t and not d:
         d = date.today()
@@ -77,7 +77,7 @@ def cmd_done(args, store, done=True):
     ok = True
     for tid in args.ids:
         if not store.set_done(tid, done):
-            print(f"marasi: no task #{tid}", file=sys.stderr)
+            print(f"pawminder: no task #{tid}", file=sys.stderr)
             ok = False
         else:
             print(("Done" if done else "Reopened") + f" #{tid}")
@@ -89,7 +89,7 @@ def cmd_rm(args, store):
     ok = True
     for tid in args.ids:
         if not store.delete(tid):
-            print(f"marasi: no task #{tid}", file=sys.stderr)
+            print(f"pawminder: no task #{tid}", file=sys.stderr)
             ok = False
         else:
             print(f"Deleted #{tid}")
@@ -119,7 +119,7 @@ def cmd_remind(args, store):
 def _control(command):
     reply = ipc.send(command)
     if reply is None:
-        print("Marasi isn't running. Start her with: marasi run", file=sys.stderr)
+        print("Marasi isn't running. Start her with: pawminder run", file=sys.stderr)
         return 1
     print(reply)
     return 0
@@ -127,9 +127,9 @@ def _control(command):
 
 def build_parser():
     p = argparse.ArgumentParser(
-        prog="marasi",
+        prog="pawminder",
         description="Marasi, a white Persian desktop cat who keeps your to-do list.")
-    p.add_argument("--version", action="version", version=f"marasi {__version__}")
+    p.add_argument("--version", action="version", version=f"pawminder {__version__}")
     sub = p.add_subparsers(dest="cmd")
 
     sub.add_parser("run", help="start the desktop cat")

@@ -1,4 +1,4 @@
-"""Config at ~/.config/marasi/config.toml, plus the current Omarchy theme."""
+"""Config at ~/.config/pawminder/config.toml, plus the current Omarchy theme."""
 
 from __future__ import annotations
 
@@ -32,7 +32,11 @@ idle_sleep_minutes = 5
 
 def config_dir():
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    return os.path.join(base, "marasi")
+    path = os.path.join(base, "pawminder")
+    old = os.path.join(base, "marasi")   # the project's earlier name
+    if not os.path.exists(path) and os.path.isdir(old):
+        os.rename(old, path)
+    return path
 
 
 def load():
@@ -48,7 +52,7 @@ def load():
     except FileNotFoundError:
         pass
     except (tomllib.TOMLDecodeError, OSError) as e:
-        print(f"marasi: ignoring config ({e})")
+        print(f"pawminder: ignoring config ({e})")
     return cfg
 
 

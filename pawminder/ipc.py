@@ -9,9 +9,9 @@ COMMANDS = ("toggle", "show", "hide", "notes", "reload", "say", "quit", "remind"
 
 
 def socket_path():
-    run = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/marasi-{os.getuid()}"
+    run = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/pawminder-{os.getuid()}"
     os.makedirs(run, exist_ok=True)
-    return os.path.join(run, "marasi.sock")
+    return os.path.join(run, "pawminder.sock")
 
 
 def send(command, timeout=1.0):
