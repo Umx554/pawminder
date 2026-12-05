@@ -2,7 +2,7 @@
 
 A desktop cat who remembers things for you. Meet **Marasi**, a small white Persian who lives on your Hyprland desktop and keeps your to-do list.
 
-She sleeps, wanders along the bottom of the screen, grooms, hops, sometimes trots after your cursor, and tells you what's due, **in days, never hours**: *"Today: submit abstract"*, *"Tomorrow: call the bank"*, *"Next week: 2 tasks"*. Click her for a small notes card.
+She sleeps, wanders along the bottom of the screen, grooms, hops, often trots after your cursor, and tells you what's due, **in days, never hours**: *"Today: submit abstract"*, *"Tomorrow: call the bank"*, *"Next week: 2 tasks"*. Click her for a small notes card.
 
 ![Marasi's poses](docs/poses.png)
 
@@ -74,7 +74,8 @@ speed = 1.0
 morning = "09:00"     # daily summary time
 quiet = false
 chatter = true        # a rare "mrrp" when there's nothing to remind you of
-follow = true         # sometimes follow the cursor
+follow = true         # follow the cursor at all
+follow_level = 3      # how often: 0 never, 1 rarely, 3 often, 5 a lot
 night_start = 23      # sleepier between these hours
 night_end = 7
 idle_sleep_minutes = 5

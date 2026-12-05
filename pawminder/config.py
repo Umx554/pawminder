@@ -11,7 +11,8 @@ DEFAULTS = {
     "morning": "09:00",     # daily summary time
     "quiet": False,         # start in quiet mode
     "chatter": True,        # a rare "mrrp" when there's nothing to say
-    "follow": True,         # sometimes follow the cursor
+    "follow": True,         # follow the cursor at all
+    "follow_level": 3,      # how often: 0 never ... 5 a lot
     "night_start": 23,      # sleepier from this hour...
     "night_end": 7,         # ...until this hour
     "idle_sleep_minutes": 5,
@@ -23,7 +24,8 @@ speed = 1.0           # walking speed
 morning = "09:00"     # when the daily reminder summary appears
 quiet = false         # start in quiet mode (no wandering, no chatter)
 chatter = true        # a rare "mrrp" when there's nothing to remind you of
-follow = true         # sometimes follow the mouse cursor
+follow = true         # follow the mouse cursor at all
+follow_level = 3      # how often she follows it: 0 never, 1 rarely, 3 often, 5 a lot
 night_start = 23      # Marasi sleeps more between these hours
 night_end = 7
 idle_sleep_minutes = 5

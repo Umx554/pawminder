@@ -189,6 +189,22 @@ class TestBrain(unittest.TestCase):
         b.update(0.1, self.world(idle=0.5))
         self.assertEqual(b.state, "stretch")
 
+    def follow_share(self, level, seconds=7200):
+        b = behavior.Brain(1368, 912, rng=random.Random(7))
+        w = self.world(follow_weight=behavior.follow_weight(level))
+        follow_t = 0.0
+        for _ in range(int(seconds / 0.1)):
+            b.update(0.1, w)
+            follow_t += 0.1 if b.state == "follow" else 0.0
+        return follow_t / seconds
+
+    def test_follow_level_scales(self):
+        self.assertEqual(self.follow_share(0), 0.0)
+        low, default, high = self.follow_share(1), self.follow_share(3), self.follow_share(5)
+        self.assertLess(low, default)
+        self.assertLess(default, high)
+        self.assertGreater(default, 0.15)   # "often": a real share of her time
+
     def test_follow_reaches_cursor(self):
         b = behavior.Brain(1368, 912, rng=random.Random(3))
         b._enter("follow", 60)

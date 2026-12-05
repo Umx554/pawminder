@@ -341,7 +341,9 @@ class MarasiApp(Gtk.Application):
             world = behavior.World(
                 width=W, height=H, cursor=self._cursor_local(),
                 idle=now - self._last_move, hour=datetime.now().hour,
-                quiet=self.quiet, follow_ok=self.cfg["follow"],
+                quiet=self.quiet,
+                follow_ok=self.cfg["follow"] and self.cfg["follow_level"] > 0,
+                follow_weight=behavior.follow_weight(self.cfg["follow_level"]),
                 night=(self.cfg["night_start"], self.cfg["night_end"]),
                 idle_sleep=self.cfg["idle_sleep_minutes"] * 60,
                 chatter=self.cfg["chatter"])

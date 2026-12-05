@@ -20,6 +20,15 @@ ART = {"sit": "sit", "look": "look", "walk": "walk", "follow": "walk",
        "sleep": "sleep", "groom": "groom", "bounce": "bounce", "talk": "talk",
        "stretch": "stretch"}
 
+# config follow_level 0..5 -> weight against the other moods (which sum to
+# about 14.5): 3 means roughly one mood change in four is "follow".
+FOLLOW_LEVELS = [0.0, 1.0, 2.5, 4.5, 7.0, 11.0]
+
+
+def follow_weight(level):
+    return FOLLOW_LEVELS[max(0, min(5, int(level)))]
+
+
 MEOWS = ["mrrp?", "mew", "…purr…", "mrrrow", "*yawn*", "prrt!"]
 
 
@@ -33,6 +42,7 @@ class World:
     hour: int = 12
     quiet: bool = False
     follow_ok: bool = True
+    follow_weight: float = 4.5       # how often she picks "follow" (see FOLLOW_LEVELS)
     night: tuple = (23, 7)
     idle_sleep: float = 300.0
     chatter: bool = True
@@ -139,7 +149,7 @@ class Brain:
             weights = {"sit": 5, "look": 2, "walk": 3, "sleep": 2, "groom": 2,
                        "bounce": 0.5}
             if world.follow_ok and world.cursor is not None:
-                weights["follow"] = 0.8
+                weights["follow"] = world.follow_weight
             if night:
                 weights["sleep"] = 10
                 weights["walk"] = 1
@@ -152,7 +162,7 @@ class Brain:
         state = r.choices(names, [weights[n] for n in names])[0]
         dur = {"sit": r.uniform(6, 16), "look": r.uniform(3, 6),
                "walk": 30, "sleep": r.uniform(40, 120), "groom": r.uniform(4, 8),
-               "bounce": 8 / FPS["bounce"], "follow": r.uniform(10, 22),
+               "bounce": 8 / FPS["bounce"], "follow": r.uniform(15, 35),
                "stretch": 4 / FPS["stretch"]}[state]
         if state == "walk":
             self.target = (r.uniform(self.w * 0.6, world.width - self.w * 0.6),
